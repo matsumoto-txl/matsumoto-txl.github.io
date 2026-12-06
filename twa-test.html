@@ -29,6 +29,7 @@
 <div>
   <button onclick="send('GET_BATTERY')">① 電池残量を聞く</button>
   <button onclick="send('GET_WATCH')">② 時計の名前を聞く（Data Layer）</button>
+  <button onclick="checkStore()">③ 記録が見えるか（読むだけ）</button>
 </div>
 
 <div id="log"></div>
@@ -66,6 +67,30 @@ window.addEventListener('message', function(event){
     }
   };
 });
+
+/* ★C-2b のもう1つの肝: TWA の中身は本物の Chrome なので、
+   同じ origin（matsumoto-txl.github.io）に貯まっている記録がそのまま見えるはず。
+   ★中身は一切表示しない。鍵の名前と件数だけを数える（読むだけ・書き換えない）。 */
+function checkStore(){
+  try {
+    var golf = [], other = 0, bytes = 0;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      bytes += (localStorage.getItem(k) || '').length;
+      if (k.indexOf('golf.') === 0) golf.push(k); else other++;
+    }
+    log('③ localStorage: 全' + localStorage.length + '件 / うち golf. で始まるもの '
+        + golf.length + '件 / 他 ' + other + '件 / 合計 約'
+        + Math.round(bytes / 1024) + 'KB');
+    log('　 golf の鍵（名前だけ）: ' + (golf.length ? golf.join(' , ') : 'なし'));
+    setState(golf.length ? 'ok' : 'ng',
+      golf.length ? '記録が見えています（' + golf.length + '件の鍵）'
+                  : 'この origin に golf の記録はありません');
+  } catch (e) {
+    log('③ 読めませんでした: ' + e);
+    setState('ng', 'localStorage を読めませんでした');
+  }
+}
 
 function send(cmd){
   if (!port) { log('まだポートがありません。アプリから開き直してください。'); return; }
