@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.use_as_origin"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.hundredyd.twatest",
+      "sha256_cert_fingerprints": [
+        "30:55:5B:55:33:DF:3A:99:C4:83:B9:25:2E:4D:69:6E:51:68:C5:97:A9:D0:11:DD:62:DD:FA:45:2B:A6:F9:C8"
+      ]
+    }
+  }
+]

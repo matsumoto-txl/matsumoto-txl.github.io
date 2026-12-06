@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TWA 橋の実験</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, "Noto Sans JP", sans-serif; margin: 0; padding: 14px;
+         font-size: 17px; line-height: 1.6; }
+  h1 { font-size: 19px; margin: 0 0 10px; }
+  .state { padding: 10px 12px; border-radius: 10px; font-weight: 700; margin-bottom: 12px; }
+  .wait { background: #fde68a; color: #7c2d12; }
+  .ok   { background: #bbf7d0; color: #14532d; }
+  .ng   { background: #fecaca; color: #7f1d1d; }
+  button { font-size: 17px; padding: 12px 14px; margin: 0 8px 8px 0; border-radius: 10px;
+           border: 1px solid #94a3b8; background: #f1f5f9; color: #0f172a; font-weight: 700; }
+  #log { white-space: pre-wrap; word-break: break-all; font-size: 14px; line-height: 1.5;
+         border-top: 1px solid #94a3b8; margin-top: 12px; padding-top: 10px; }
+  .t { opacity: .6; }
+</style>
+</head>
+<body>
+
+<h1>TWA 橋の実験</h1>
+
+<div id="state" class="state wait">アプリからの最初の1通を待っています…</div>
+
+<div>
+  <button onclick="send('GET_BATTERY')">① 電池残量を聞く</button>
+  <button onclick="send('GET_WATCH')">② 時計の名前を聞く（Data Layer）</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+/* アプリ（TWA の器）とページの間で MessagePort をやり取りする。
+   ページ側からは始められない。アプリが postMessage した1通目に port が乗って届く。 */
+var port = null;
+
+function log(s){
+  var t = new Date().toTimeString().slice(0,8);
+  document.getElementById('log').textContent =
+    '[' + t + '] ' + s + '\n' + document.getElementById('log').textContent;
+}
+function setState(cls, s){
+  var el = document.getElementById('state');
+  el.className = 'state ' + cls;
+  el.textContent = s;
+}
+
+window.addEventListener('message', function(event){
+  var p = event.ports && event.ports[0];
+  if (!p) { log('ポートの無い message が来ました: ' + event.data); return; }
+  port = p;
+  setState('ok', '橋が通りました。ボタンを押してください。');
+  log('ポートを受け取りました。origin=' + event.origin + ' / 本文=' + event.data);
+
+  /* アプリ側は本文に ACK を含む通信を無視する */
+  p.postMessage('ACK');
+
+  p.onmessage = function(ev){
+    log('◀ アプリから: ' + ev.data);
+    if (String(ev.data).indexOf('WATCH:') === 0) {
+      setState('ok', '成功：ブラウザから触れない時計の情報が返りました');
+    }
+  };
+});
+
+function send(cmd){
+  if (!port) { log('まだポートがありません。アプリから開き直してください。'); return; }
+  port.postMessage(cmd);
+  log('▶ アプリへ: ' + cmd);
+}
+
+log('ページを読み込みました。');
+</script>
+
+</body>
+</html>
